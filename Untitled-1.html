@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>给哥的16岁 · 记忆宇宙</title>
+    <style>
+        /* ===== 全局重置 & 基础 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0b0b12;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            color: #fff;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        canvas {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* ===== 开场界面 ===== */
+        #intro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #0b0b12;
+            cursor: pointer;
+            transition: opacity 1.5s ease;
+        }
+        #intro.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #intro .line {
+            font-size: 2rem;
+            font-weight: 300;
+            letter-spacing: 6px;
+            color: rgba(255, 215, 150, 0.9);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 1s ease, transform 1s ease;
+        }
+        #intro .line:nth-child(1) { transition-delay: 0.3s; }
+        #intro .line:nth-child(2) { transition-delay: 1.8s; }
+        #intro .line.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        #intro .sub {
+            margin-top: 30px;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.2);
+            letter-spacing: 3px;
+            opacity: 0;
+            transition: opacity 1s ease;
+            transition-delay: 3.2s;
+        }
+        #intro .sub.show { opacity: 1; }
+
+        /* ===== 弹窗 (显示短句和故事) ===== */
+        #modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.6);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.4s ease;
+        }
+        #modal.show { display: flex; }
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: scale(0.96); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .modal-card {
+            max-width: 480px;
+            width: 90%;
+            padding: 36px 28px;
+            background: rgba(16, 16, 30, 0.92);
+            border: 1px solid rgba(255, 215, 150, 0.12);
+            border-radius: 20px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8);
+            position: relative;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-card .content {
+            font-size: 1.2rem;
+            line-height: 2;
+            color: #f0ede8;
+            white-space: pre-wrap;
+            word-break: break-word;
+            min-height: 60px;
+        }
+        .modal-card .content .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.2em;
+            background: #f0c27f;
+            vertical-align: text-bottom;
+            margin-left: 2px;
+            animation: blinkCursor 0.9s step-end infinite;
+        }
+        @keyframes blinkCursor {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .modal-card .close-btn {
+            margin-top: 24px;
+            background: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.3);
+            padding: 6px 24px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.3s;
+            letter-spacing: 2px;
+        }
+        .modal-card .close-btn:hover {
+            border-color: rgba(255, 215, 150, 0.3);
+            color: #fff;
+        }
+
+        /* ===== 结尾交互按钮 ===== */
+        #ending {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 180;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.5);
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+            animation: fadeIn 0.8s ease;
+        }
+        #ending.show { display: flex; }
+        #ending .question {
+            font-size: 1.6rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            color: rgba(255, 215, 150, 0.8);
+            margin-bottom: 30px;
+        }
+        #ending .btns {
+            display: flex;
+            gap: 24px;
+        }
+        #ending .btns button {
+            background: none;
+            border: 1px solid rgba(255, 215, 150, 0.2);
+            color: rgba(255, 255, 255, 0.6);
+            padding: 10px 32px;
+            border-radius: 40px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.4s;
+            letter-spacing: 2px;
+            background: rgba(255, 215, 150, 0.03);
+        }
+        #ending .btns button:hover {
+            background: rgba(255, 215, 150, 0.12);
+            border-color: rgba(255, 215, 150, 0.4);
+            color: #fff;
+        }
+
+        /* ===== 彩蛋入口 (罚站照) ===== */
+        #easterEgg {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.5s ease;
+            cursor: pointer;
+        }
+        #easterEgg.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #easterEgg .egg-btn {
+            background: rgba(255, 215, 150, 0.06);
+            border: 1px solid rgba(255, 215, 150, 0.1);
+            color: rgba(255, 255, 255, 0.25);
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: 0.4s;
+            -webkit-backdrop-filter: blur(4px);
+            backdrop-filter: blur(4px);
+        }
+        #easterEgg .egg-btn:hover {
+            background: rgba(255, 215, 150, 0.12);
+            color: #fff;
+            border-color: rgba(255, 215, 150, 0.25);
+        }
+
+        /* ===== 飘落金句容器 ===== */
+        #fallingWords {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 160;
+            pointer-events: none;
+            overflow: hidden;
+            display: none;
+        }
+        #fallingWords.active { display: block; }
+        .falling-word {
+            position: absolute;
+            color: rgba(255, 215, 150, 0.25);
+            font-size: 1.4rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            white-space: nowrap;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-60px) rotate(0deg); opacity: 0.6; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* ===== 最终定帧 ===== */
+        #finalFrame {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 170;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.7);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            animation: fadeIn 1.2s ease;
+        }
+        #finalFrame.show { display: flex; }
+        #finalFrame .final-text {
+            font-size: 2.2rem;
+            font-weight: 300;
+            letter-spacing: 6px;
+            color: rgba(255, 215, 150, 0.9);
+            text-align: center;
+            line-height: 1.8;
+        }
+        #finalFrame .final-sub {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.2);
+            letter-spacing: 3px;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 480px) {
+            #intro .line { font-size: 1.3rem; letter-spacing: 4px; }
+            #ending .question { font-size: 1.2rem; }
+            #ending .btns { flex-direction: column; gap: 12px; }
+            .modal-card .content { font-size: 1rem; }
+            #finalFrame .final-text { font-size: 1.6rem; }
+            .falling-word { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== 开场 ===== -->
+    <div id="intro">
+        <div class="line">有些话，攒了16年</div>
+        <div class="line">今天，全给你</div>
+        <div class="sub">✦ 点击任意处开始 ✦</div>
+    </div>
+
+    <!-- ===== 画布 ===== -->
+    <canvas id="canvas"></canvas>
+
+    <!-- ===== 弹窗 ===== -->
+    <div id="modal">
+        <div class="modal-card">
+            <div class="content" id="modalContent"></div>
+            <button class="close-btn" id="modalClose">关闭</button>
+        </div>
+    </div>
+
+    <!-- ===== 结尾交互 ===== -->
+    <div id="ending">
+        <div class="question">你觉得，他记得这些吗？</div>
+        <div class="btns">
+            <button id="endingYes">他肯定记得</button>
+            <button id="endingNo">不记得也没关系</button>
+        </div>
+    </div>
+
+    <!-- ===== 飘落金句 ===== -->
+    <div id="fallingWords"></div>
+
+    <!-- ===== 最终定帧 ===== -->
+    <div id="finalFrame">
+        <div class="final-text">16岁生日快乐，哥。</div>
+        <div class="final-sub">✦ 以后换我罩你 ✦</div>
+    </div>
+
+    <!-- ===== 彩蛋入口 ===== -->
+    <div id="easterEgg">
+        <button class="egg-btn" id="eggBtn">✦ 隐藏彩蛋</button>
+    </div>
+
+    <!-- ===== 音频 ===== -->
+    <audio id="bgmAudio" loop preload="auto"></audio>
+    <audio id="happyAudio" preload="auto"></audio>
+
+    <script>
+        // ============================================================
+        //  配置区 —— 所有链接已嵌入
+        // ============================================================
+        const CONFIG = {
+            // ★ 你的BGM直链
+            bgm: 'https://mp3tourl.com/audio/1787672846407-9c7646da-75c4-424a-8897-09eb804bea32.mp3',
+            happy: 'https://mp3tourl.com/audio/1787672769706-21e629dc-dbb0-4150-8847-65e266affd2f.mp3',
+            // ★ 你的罚站照片直链
+            photo: 'https://nos.netease.com/ysf/d18b20854c0fefc0d115bb1195bc43d8.jpg',
+
+            // ★ 15条短句
+            lines: [
+                '你学会走路那天，摔了我跟着哭',
+                '你分我一半饼干，自己剩半块',
+                '我抢你玩具，你没跟我抢回来',
+                '我妈骂我的时候，你站我前面',
+                '我打碎花瓶说猫干的，你没揭穿',
+                '你上学第一天回来，给我带了颗糖',
+                '我考试抄你答案，老师问你你没说',
+                '咱俩偷吃冰箱冻梨，你背的锅',
+                '我说你打游戏菜，你没反驳',
+                '我被同学欺负，你放学堵了他',
+                '我说谎被我妈看穿，你没补刀',
+                '你跟爸妈说你玩手机，其实是我',
+                '我考砸了不敢回家，你帮我圆的谎',
+                '你说我幼稚，但我说啥你都听',
+                '上次我哭那次，你什么都没问'
+            ],
+            // ★ 第16颗星球完整故事
+            finalText: `哥，就小时候咱俩被妈罚站门口那回，
+        我让你跟妈说你要上厕所，能少站一会儿。
+        你没理我。我自己去了，回来你还在那儿站着，瞅我一眼啥也没说。
+
+        其实好多回都这样。我耍小聪明你不拆穿，
+        我扛不住的时候你也没说帮我，但事儿已经完了。
+
+        16了，这些我都记着。
+        行了，生日快乐。`,
+            // ★ 飘落金句
+            fallingWords: ['哥', '行', '没事', '服了', '你等着']
+        };
+
+        // ============================================================
+        //  核心代码 (Canvas, 粒子, 星球, 交互)
+        // ============================================================
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let W, H;
+
+        function resize() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // ---------- 粒子系统 ----------
+        function getTextParticles(text, count) {
+            const fontSize = Math.min(W, H) * 0.16;
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = W;
+            tempCanvas.height = H;
+            const tCtx = tempCanvas.getContext('2d');
+            tCtx.fillStyle = '#000';
+            tCtx.fillRect(0, 0, W, H);
+            tCtx.fillStyle = '#fff';
+            tCtx.font = `bold ${fontSize}px "PingFang SC","Microsoft YaHei",sans-serif`;
+            tCtx.textAlign = 'center';
+            tCtx.textBaseline = 'middle';
+            tCtx.fillText(text, W / 2, H / 2);
+
+            const imageData = tCtx.getImageData(0, 0, W, H);
+            const data = imageData.data;
+            const points = [];
+            const step = 3;
+            for (let y = 0; y < H; y += step) {
+                for (let x = 0; x < W; x += step) {
+                    const idx = (y * W + x) * 4;
+                    if (data[idx] > 128) points.push({ x, y });
+                }
+            }
+            if (points.length < 10) {
+                for (let i = 0; i < count; i++) {
+                    const angle = (i / count) * Math.PI * 2;
+                    const r = Math.min(W, H) * 0.2;
+                    points.push({ x: W / 2 + Math.cos(angle) * r, y: H / 2 + Math.sin(angle) * r });
+                }
+            }
+            const result = [];
+            for (let i = 0; i < count; i++) {
+                const p = points[Math.floor(Math.random() * points.length)];
+                result.push({ x: p.x + (Math.random() - 0.5) * 2, y: p.y + (Math.random() - 0.5) * 2 });
+            }
+            return result;
+        }
+
+        const PARTICLE_COUNT = 600;
+        let particles = [];
+        let targetPositions = [];
+        let isFormed = false;
+        let formProgress = 0;
+
+        function initParticles() {
+            targetPositions = getTextParticles('哥', PARTICLE_COUNT);
+            particles = [];
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const t = targetPositions[i] || { x: W / 2, y: H / 2 };
+                particles.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    targetX: t.x,
+                    targetY: t.y,
+                    size: 1.5 + Math.random() * 2.5
+                });
+            }
+            isFormed = false;
+            formProgress = 0;
+        }
+
+        // ---------- 星球系统 ----------
+        let planets = [];
+        let started = false;
+        let planetClickable = false;
+        let shockwaves = [];
+
+        function buildPlanets() {
+            planets = [];
+            const total = 16;
+            const radius = Math.min(W, H) * 0.34;
+            const cx = W / 2,
+                cy = H / 2;
+            for (let i = 0; i < total; i++) {
+                const angle = (i / total) * Math.PI * 2 - Math.PI / 2;
+                const isLast = (i === total - 1);
+                const r = radius + (isLast ? 20 : 0);
+                const size = isLast ? 22 : 12 + (i / total) * 8;
+                const text = isLast ? '✦' : String(i + 1);
+                const label = isLast ? '✦ 第 16 颗星球' : `✦ 第 ${i+1} 年`;
+                const content = isLast ? CONFIG.finalText : CONFIG.lines[i] || '那年的事，我都记得。';
+                planets.push({
+                    angle,
+                    radius: r,
+                    size,
+                    text,
+                    label,
+                    content,
+                    isLast,
+                    x: cx + Math.cos(angle) * r,
+                    y: cy + Math.sin(angle) * r,
+                    speed: 0.002 + (total - i) * 0.0002,
+                    trail: []
+                });
+            }
+        }
+
+        // ---------- 绘制 ----------
+        function drawNebula() {
+            // 简单背景光晕
+            const grad = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
+            grad.addColorStop(0, 'rgba(40, 30, 60, 0.2)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, W, H);
+            drawNebula();
+
+            if (!isFormed) formProgress = Math.min(1, formProgress + 0.006);
+            const ease = 0.06;
+            for (const p of particles) {
+                p.x += (p.targetX - p.x) * ease;
+                p.y += (p.targetY - p.y) * ease;
+                const dist = Math.hypot(p.x - p.targetX, p.y - p.targetY);
+                const alpha = Math.min(1, 0.5 + 0.5 * (1 - dist / 80));
+                const size = p.size * (0.6 + 0.4 * (1 - dist / 100));
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, Math.max(size, 0.5), 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 225, 190, ${alpha * 0.9})`;
+                ctx.fill();
+            }
+            if (formProgress >= 1 && !isFormed) {
+                isFormed = true;
+                document.getElementById('easterEgg').classList.add('show');
+            }
+        }
+
+        function drawPlanets() {
+            if (!started) return;
+            const cx = W / 2,
+                cy = H / 2;
+            const time = Date.now() * 0.0003;
+
+            for (const p of planets) {
+                p.angle += p.speed;
+                p.x = cx + Math.cos(p.angle + time) * p.radius;
+                p.y = cy + Math.sin(p.angle + time) * p.radius;
+                p.trail.push({ x: p.x, y: p.y, life: 1 });
+                if (p.trail.length > 18) p.trail.shift();
+                for (const t of p.trail) t.life -= 0.035;
+                p.trail = p.trail.filter(t => t.life > 0);
+            }
+
+            ctx.save();
+            // 轨道
+            ctx.beginPath();
+            ctx.arc(cx, cy, planets[0]?.radius || 200, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 215, 150, 0.04)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // 中心光晕
+            const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30);
+            grad.addColorStop(0, 'rgba(255, 215, 150, 0.15)');
+            grad.addColorStop(1, 'rgba(255, 215, 150, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 轨迹
+            for (const p of planets) {
+                if (p.trail.length < 2) continue;
+                for (let i = 1; i < p.trail.length; i++) {
+                    const prev = p.trail[i - 1],
+                        curr = p.trail[i];
+                    const alpha = curr.life * 0.3 * (i / p.trail.length);
+                    ctx.beginPath();
+                    ctx.moveTo(prev.x, prev.y);
+                    ctx.lineTo(curr.x, curr.y);
+                    ctx.strokeStyle = p.isLast ? `rgba(255, 200, 120, ${alpha})` : `rgba(255, 215, 150, ${alpha * 0.5})`;
+                    ctx.lineWidth = p.isLast ? 3 * curr.life : 1.5 * curr.life;
+                    ctx.shadowColor = p.isLast ? 'rgba(255,200,120,0.1)' : 'rgba(255,215,150,0.05)';
+                    ctx.shadowBlur = 12;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                }
+            }
+
+            // 星球
+            for (const p of planets) {
+                const x = p.x,
+                    y = p.y;
+                const pulse = 1 + 0.06 * Math.sin(Date.now() * 0.002 + p.angle * 2);
+                const size = p.size * pulse;
+
+                const glow = ctx.createRadialGradient(x, y, 0, x, y, size * 4);
+                glow.addColorStop(0, p.isLast ? 'rgba(255, 200, 120, 0.15)' : 'rgba(255, 215, 150, 0.06)');
+                glow.addColorStop(1, 'rgba(255, 215, 150, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(x, y, size * 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                const grad2 = ctx.createRadialGradient(x - size * 0.3, y - size * 0.3, 0, x, y, size);
+                if (p.isLast) {
+                    grad2.addColorStop(0, '#fce4b8');
+                    grad2.addColorStop(0.6, '#e8b86d');
+                    grad2.addColorStop(1, '#a67c4a');
+                } else {
+                    grad2.addColorStop(0, 'rgba(255, 235, 210, 0.9)');
+                    grad2.addColorStop(0.5, 'rgba(200, 180, 160, 0.7)');
+                    grad2.addColorStop(1, 'rgba(140, 120, 110, 0.5)');
+                }
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fillStyle = grad2;
+                ctx.fill();
+                ctx.strokeStyle = p.isLast ? 'rgba(255, 215, 150, 0.5)' : 'rgba(255, 255, 255, 0.08)';
+                ctx.lineWidth = p.isLast ? 1.5 : 0.5;
+                ctx.stroke();
+
+                ctx.fillStyle = p.isLast ? '#0b0b12' : 'rgba(255, 255, 255, 0.7)';
+                ctx.font = p.isLast ? 'bold 12px sans-serif' : '10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.text, x, y + 0.5);
+            }
+
+            // 冲击波
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.radius += 2.5;
+                sw.life -= 0.02;
+                if (sw.life <= 0) { shockwaves.splice(i, 1); continue; }
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255, 215, 150, ${sw.life * 0.5})`;
+                ctx.lineWidth = 2 * sw.life;
+                ctx.shadowColor = 'rgba(255,215,150,0.2)';
+                ctx.shadowBlur = 20;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+            ctx.restore();
+        }
+
+        // ---------- 交互 ----------
+        function handlePlanetClick(e) {
+            if (!started || !planetClickable) return;
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left,
+                my = e.clientY - rect.top;
+            for (let i = planets.length - 1; i >= 0; i--) {
+                const p = planets[i];
+                const dx = mx - p.x,
+                    dy = my - p.y;
+                if (dx * dx + dy * dy < (p.size + 18) ** 2) {
+                    shockwaves.push({ x: p.x, y: p.y, radius: 5, life: 1.2 });
+                    // 如果是最后一颗，切换音乐
+                    if (p.isLast) {
+                        document.getElementById('bgmAudio').pause();
+                        document.getElementById('happyAudio').play();
+                    }
+                    showModal(p.content);
+                    return;
+                }
+            }
+        }
+
+        // ---------- UI ----------
+        const intro = document.getElementById('intro');
+        const modal = document.getElementById('modal');
+        const modalContent = document.getElementById('modalContent');
+        const modalClose = document.getElementById('modalClose');
+        const ending = document.getElementById('ending');
+        const fallingWords = document.getElementById('fallingWords');
+        const finalFrame = document.getElementById('finalFrame');
+        const bgmAudio = document.getElementById('bgmAudio');
+        const happyAudio = document.getElementById('happyAudio');
+
+        // 设置音频
+        bgmAudio.src = CONFIG.bgm;
+        happyAudio.src = CONFIG.happy;
+
+        let typingTimer = null;
+
+        function typeText(text, container) {
+            if (typingTimer) { clearInterval(typingTimer);
+                typingTimer = null; }
+            container.innerHTML = '';
+            let idx = 0;
+            const cursor = document.createElement('span');
+            cursor.className = 'cursor';
+            container.appendChild(cursor);
+            typingTimer = setInterval(() => {
+                if (idx < text.length) {
+                    container.insertBefore(document.createTextNode(text.charAt(idx)), cursor);
+                    idx++;
+                } else {
+                    clearInterval(typingTimer);
+                    typingTimer = null;
+                    const cursors = container.querySelectorAll('.cursor');
+                    for (const c of cursors) c.remove();
+                }
+            }, 28);
+        }
+
+        function showModal(text) {
+            modal.classList.add('show');
+            typeText(text, modalContent);
+        }
+
+        function closeModal() {
+            if (typingTimer) { clearInterval(typingTimer);
+                typingTimer = null; }
+            modal.classList.remove('show');
+            modalContent.innerHTML = '';
+            // 检查是否所有星球都点过了（简单判断：第16颗是否已触发）
+            if (document.querySelector('#modal .content')?.innerText.includes('16了')) {
+                // 延迟弹出结尾
+                setTimeout(() => {
+                    ending.classList.add('show');
+                }, 500);
+            }
+        }
+        modalClose.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        // 结尾按钮
+        document.getElementById('endingYes').addEventListener('click', () => {
+            ending.classList.remove('show');
+            triggerFallingWords();
+        });
+        document.getElementById('endingNo').addEventListener('click', () => {
+            ending.classList.remove('show');
+            triggerFallingWords();
+        });
+
+        function triggerFallingWords() {
+            const container = fallingWords;
+            container.innerHTML = '';
+            container.classList.add('active');
+            const words = CONFIG.fallingWords;
+            for (let i = 0; i < 60; i++) {
+                const span = document.createElement('span');
+                span.className = 'falling-word';
+                span.textContent = words[Math.floor(Math.random() * words.length)];
+                span.style.left = Math.random() * 100 + '%';
+                span.style.fontSize = (0.8 + Math.random() * 1.2) + 'rem';
+                span.style.animationDuration = (6 + Math.random() * 8) + 's';
+                span.style.animationDelay = (Math.random() * 6) + 's';
+                container.appendChild(span);
+            }
+            // 播放生日快乐歌（如果还没播）
+            if (happyAudio.paused) {
+                bgmAudio.pause();
+                happyAudio.play();
+            }
+            // 6秒后显示最终定帧
+            setTimeout(() => {
+                container.classList.remove('active');
+                finalFrame.classList.add('show');
+            }, 7000);
+        }
+
+        // 彩蛋（罚站照）
+        document.getElementById('eggBtn').addEventListener('click', () => {
+            const img = document.createElement('img');
+            img.src = CONFIG.photo;
+            img.style.maxWidth = '100%';
+            img.style.maxHeight = '70vh';
+            img.style.borderRadius = '16px';
+            img.style.boxShadow = '0 8px 32px rgba(0,0,0,0.5)';
+            const content = document.getElementById('modalContent');
+            content.innerHTML = '';
+            content.appendChild(img);
+            document.getElementById('modal').classList.add('show');
+        });
+
+        // ============================================================
+        //  启动逻辑 (修复卡顿)
+        // ============================================================
+        let isStarted = false;
+
+        intro.addEventListener('click', () => {
+            if (isStarted) return;
+            isStarted = true;
+            intro.classList.add('hide');
+
+            // 播放BGM
+            bgmAudio.play().catch(() => {});
+
+            // 初始化
+            initParticles();
+            buildPlanets();
+            started = true;
+            planetClickable = true;
+            canvas.addEventListener('click', handlePlanetClick);
+        });
+
+        // 让开场文字渐显
+        window.addEventListener('load', () => {
+            document.querySelectorAll('#intro .line').forEach(el => el.classList.add('show'));
+            document.querySelector('#intro .sub').classList.add('show');
+        });
+
+        // ============================================================
+        //  主循环
+        // ============================================================
+        function loop() {
+            drawParticles();
+            drawPlanets();
+            requestAnimationFrame(loop);
+        }
+
+        initParticles();
+        loop();
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                resize();
+                if (started) {
+                    initParticles();
+                    buildPlanets();
+                }
+            }, 300);
+        });
+
+        console.log('✦ 记忆宇宙已启动');
+    </script>
+</body>
+</html>
